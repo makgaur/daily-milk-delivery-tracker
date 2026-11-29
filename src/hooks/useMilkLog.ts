@@ -35,6 +35,7 @@ export function useMilkLog(
     null,
   );
   const [householdLoading, setHouseholdLoading] = useState(false);
+  const [recordsLoading, setRecordsLoading] = useState(false);
   const [cloudStatus, setCloudStatus] = useState("Sign in to sync");
   const databaseRef = useRef(database);
   databaseRef.current = database;
@@ -54,12 +55,14 @@ export function useMilkLog(
       setHouseholdOwnerId(null);
       setActiveHouseholdId(null);
       setHouseholdLoading(false);
+      setRecordsLoading(false);
       setCloudStatus("Sign in to sync");
       return;
     }
 
     let current = true;
     setHouseholdLoading(true);
+    setRecordsLoading(true);
     setCloudStatus("Loading households…");
     void fetchHouseholds(user.id)
       .then((loadedHouseholds) => {
@@ -74,11 +77,14 @@ export function useMilkLog(
         setHouseholdOwnerId(user.id);
         setActiveHouseholdId(activeId);
         if (activeId) localStorage.setItem(storageKey, activeId);
+        else setRecordsLoading(false);
         setCloudStatus("Households ready · syncing records…");
       })
       .catch((error: unknown) => {
         console.error("Could not load households:", error);
         if (current) {
+          setHouseholdOwnerId(user.id);
+          setRecordsLoading(false);
           setCloudStatus("Household setup failed");
           showToast(`Cloud error: ${errorMessage(error)}`);
         }
@@ -99,6 +105,7 @@ export function useMilkLog(
     const householdId = activeHouseholdId;
     const userId = user.id;
     const userEmail = user.email ?? "";
+    setRecordsLoading(true);
 
     async function syncHousehold() {
       setCloudStatus("Syncing household records…");
@@ -110,12 +117,16 @@ export function useMilkLog(
       if (!snapshot.settings) {
         await saveCloudSettings(nextSettings, userId, householdId);
       }
-      if (current) setCloudStatus(`☁ Synced · ${userEmail}`);
+      if (current) {
+        setRecordsLoading(false);
+        setCloudStatus(`☁ Synced · ${userEmail}`);
+      }
     }
 
     function handleSyncError(error: unknown, context: string) {
       console.error(`${context}:`, error);
       if (current) {
+        setRecordsLoading(false);
         setCloudStatus("Cloud sync failed");
         showToast(`Cloud error: ${errorMessage(error)}`);
       }
@@ -152,6 +163,7 @@ export function useMilkLog(
       const house = await createHousehold(name.trim(), user.id);
       setHouseholds((current) => [...current, house]);
       setDatabase({ entries: {}, settings: DEFAULT_SETTINGS });
+      setRecordsLoading(true);
       setActiveHouseholdId(house.id);
       localStorage.setItem(`${ACTIVE_HOUSEHOLD_KEY}${user.id}`, house.id);
       setCloudStatus(`Household created · ${house.name}`);
@@ -164,6 +176,7 @@ export function useMilkLog(
   function changeHousehold(nextId: string) {
     if (!user || !nextId || nextId === activeHouseholdId) return;
     setDatabase({ entries: {}, settings: DEFAULT_SETTINGS });
+    setRecordsLoading(true);
     setActiveHouseholdId(nextId);
     try {
       localStorage.setItem(`${ACTIVE_HOUSEHOLD_KEY}${user.id}`, nextId);
@@ -235,6 +248,9 @@ export function useMilkLog(
     database,
     households,
     householdLoading,
+    isLoading:
+      user !== null &&
+      (householdOwnerId !== user.id || householdLoading || recordsLoading),
     activeHouseholdId,
     cloudStatus,
     addHousehold,
