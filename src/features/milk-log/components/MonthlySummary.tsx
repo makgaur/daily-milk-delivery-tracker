@@ -1,0 +1,47 @@
+import { money, litresLabel } from "../../../lib/formatters";
+
+type MonthlySummaryProps = {
+  litres: number;
+  rate: number;
+  bill: number;
+  pendingDays: number;
+};
+
+export function MonthlySummary({
+  litres,
+  rate,
+  bill,
+  pendingDays,
+}: MonthlySummaryProps) {
+  return (
+    <section className="panel monthly-panel">
+      <div className="panel-heading">
+        <div>
+          <span className="eyebrow">MONTHLY OVERVIEW</span>
+          <h2>Billing summary</h2>
+        </div>
+      </div>
+      <div className="summary-list">
+        <div>
+          <span>Milk delivered</span>
+          <strong>{litresLabel(litres)}</strong>
+        </div>
+        <div>
+          <span>Rate per litre</span>
+          <strong>{money(rate)}</strong>
+        </div>
+        <div className="summary-total">
+          <span>Estimated amount</span>
+          <strong>{money(bill)}</strong>
+        </div>
+        <div>
+          <span>Days not recorded</span>
+          <strong>{pendingDays}</strong>
+        </div>
+      </div>
+      <p className="summary-caption">
+        Only days with a saved entry are included in your total.
+      </p>
+    </section>
+  );
+}
