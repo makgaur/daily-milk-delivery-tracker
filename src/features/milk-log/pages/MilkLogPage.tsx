@@ -7,6 +7,7 @@ import {
 } from "react";
 import { AuthPanel } from "../components/AuthPanel";
 import { AppHeader } from "../components/AppHeader";
+import { AppSkeleton } from "../components/AppSkeleton";
 import { BillingCyclePanel } from "../components/BillingCyclePanel";
 import { CalendarPanel } from "../components/CalendarPanel";
 import { EntryEditor } from "../components/EntryEditor";
@@ -42,6 +43,7 @@ export function MilkLogPage() {
     database,
     households,
     householdLoading,
+    isLoading,
     activeHouseholdId,
     cloudStatus,
     addHousehold,
@@ -182,14 +184,7 @@ export function MilkLogPage() {
     }
   }
 
-  if (!ready) {
-    return (
-      <div className="loading-screen" role="status">
-        <div className="loading-mark">🥛</div>
-        <p>Getting MilkLog ready…</p>
-      </div>
-    );
-  }
+  if (!ready || (user !== null && isLoading)) return <AppSkeleton />;
 
   return (
     <div className="app-shell">
