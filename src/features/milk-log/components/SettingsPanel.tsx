@@ -1,4 +1,8 @@
 import { useEffect, useState, type ChangeEvent } from "react";
+import { Archive, Download, FileSpreadsheet, Settings2 } from "lucide-react";
+import { Button } from "@/components/motion/button/base";
+import { Card } from "@/components/motion/card";
+import { Input } from "@/components/motion/input";
 import type { Settings } from "../../../types";
 
 type SettingsPanelProps = {
@@ -57,60 +61,76 @@ export function SettingsPanel({
   }
 
   return (
-    <section className="panel settings-panel">
+    <Card
+      className="panel settings-panel"
+      role="region"
+      aria-labelledby="settings-title"
+    >
       <div className="panel-heading">
         <div>
-          <span className="eyebrow">MAKE IT YOURS</span>
-          <h2>Settings & data</h2>
+          <span className="eyebrow">HOUSEHOLD PREFERENCES</span>
+          <h2 id="settings-title">Settings & data</h2>
         </div>
         <span className="settings-icon" aria-hidden="true">
-          ⚙
+          <Settings2 size={17} />
         </span>
       </div>
       <div className="settings-grid">
-        <label className="field">
-          <span>Milk price (₹ / litre)</span>
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            value={rate}
-            onChange={(event) => setRate(event.target.value)}
-            onBlur={commitSettings}
-          />
-        </label>
-        <label className="field">
-          <span>Usual daily quantity (L)</span>
-          <input
-            type="number"
-            min="0.01"
-            step="0.01"
-            value={defaultQty}
-            onChange={(event) => setDefaultQty(event.target.value)}
-            onBlur={commitSettings}
-          />
-        </label>
-        <label className="field">
-          <span>Billing cycle starts on</span>
-          <input
-            type="number"
-            min="1"
-            max="28"
-            step="1"
-            value={billingStartDay}
-            onChange={(event) => setBillingStartDay(event.target.value)}
-            onBlur={commitSettings}
-          />
-        </label>
+        <Input
+          label="Milk price (₹ / litre)"
+          type="number"
+          min="0"
+          step="0.01"
+          value={rate}
+          classNames={settingInputClasses}
+          onChange={setRate}
+          onBlur={commitSettings}
+        />
+        <Input
+          label="Usual daily quantity (L)"
+          type="number"
+          min="0.01"
+          step="0.01"
+          value={defaultQty}
+          classNames={settingInputClasses}
+          onChange={setDefaultQty}
+          onBlur={commitSettings}
+        />
+        <Input
+          label="Billing cycle starts on"
+          type="number"
+          min="1"
+          max="28"
+          step="1"
+          value={billingStartDay}
+          classNames={settingInputClasses}
+          onChange={setBillingStartDay}
+          onBlur={commitSettings}
+        />
       </div>
       <div className="data-actions">
-        <button className="button button-outline" type="button" onClick={onExport}>
+        <Button
+          className="button button-outline"
+          variant="outline"
+          size="sm"
+          type="button"
+          onClick={onExport}
+        >
+          <FileSpreadsheet aria-hidden="true" size={15} />
           Export CSV
-        </button>
-        <button className="button button-outline" type="button" onClick={onBackup}>
+        </Button>
+        <Button
+          className="button button-outline"
+          variant="outline"
+          size="sm"
+          type="button"
+          onClick={onBackup}
+        >
+          <Download aria-hidden="true" size={15} />
           Download backup
-        </button>
+        </Button>
         <label className="button button-outline file-button">
+          <Archive aria-hidden="true" size={15} />
           Restore backup
           <input
             type="file"
@@ -123,6 +143,12 @@ export function SettingsPanel({
         Download a backup periodically. Your household records sync through
         Supabase.
       </p>
-    </section>
+    </Card>
   );
 }
+
+const settingInputClasses = {
+  label: "px-0 text-xs font-medium text-muted-foreground",
+  field: "h-11 rounded-xl border-border bg-background",
+  input: "text-sm",
+};

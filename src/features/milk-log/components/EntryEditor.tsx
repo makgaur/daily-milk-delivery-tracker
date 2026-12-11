@@ -1,4 +1,8 @@
 import type { FormEvent } from "react";
+import { Check, Save, Trash2 } from "lucide-react";
+import { Button } from "@/components/motion/button/base";
+import { Card } from "@/components/motion/card";
+import { Input } from "@/components/motion/input";
 import { formatDay } from "../../../lib/formatters";
 import type { DeliveryEntry, DeliveryStatus } from "../../../types";
 
@@ -17,6 +21,12 @@ type EntryEditorProps = {
   onClear: () => void;
 };
 
+const inputClassNames = {
+  label: "px-0 text-xs font-medium text-muted-foreground",
+  field: "h-11 rounded-xl border-border bg-background",
+  input: "text-sm",
+};
+
 export function EntryEditor({
   selectedDate,
   entry,
@@ -32,11 +42,11 @@ export function EntryEditor({
   onClear,
 }: EntryEditorProps) {
   return (
-    <section className="panel entry-panel">
+    <Card className="panel entry-panel" role="region" aria-labelledby="entry-title">
       <div className="panel-heading">
         <div>
           <span className="eyebrow">DAILY LOG</span>
-          <h2>
+          <h2 id="entry-title">
             {selectedDate
               ? formatDay(selectedDate, {
                   day: "numeric",
@@ -52,77 +62,80 @@ export function EntryEditor({
         </span>
       </div>
       <form className="entry-form" onSubmit={onSave}>
-        <label className="field">
-          <span>Date</span>
-          <input
-            type="date"
-            required
-            value={selectedDate}
-            onChange={(event) => onDateChange(event.target.value)}
-          />
-        </label>
+        <Input
+          label="Delivery date"
+          type="date"
+          required
+          value={selectedDate}
+          classNames={inputClassNames}
+          onChange={onDateChange}
+        />
         <fieldset className="field status-field">
           <legend>Delivery status</legend>
           <div className="status-switch">
-            <button
+            <Button
               className={status === "delivered" ? "active delivered-active" : ""}
+              variant="outline"
+              size="sm"
               type="button"
               aria-pressed={status === "delivered"}
               onClick={() => onStatusChange("delivered")}
             >
-              <span aria-hidden="true">✓</span> Delivered
-            </button>
-            <button
+              <Check aria-hidden="true" size={15} /> Delivered
+            </Button>
+            <Button
               className={status === "absent" ? "active absent-active" : ""}
+              variant="outline"
+              size="sm"
               type="button"
               aria-pressed={status === "absent"}
               onClick={() => onStatusChange("absent")}
             >
               <span aria-hidden="true">×</span> Absent
-            </button>
+            </Button>
           </div>
         </fieldset>
         {status === "delivered" && (
-          <label className="field">
-            <span>Quantity delivered (litres)</span>
-            <input
-              type="number"
-              min="0.01"
-              max="99"
-              step="0.01"
-              required
-              value={quantity}
-              placeholder={String(defaultQuantity)}
-              onChange={(event) => onQuantityChange(event.target.value)}
-            />
-          </label>
-        )}
-        <label className="field">
-          <span>
-            Note <span className="optional-label">· optional</span>
-          </span>
-          <input
-            type="text"
-            maxLength={120}
-            placeholder="e.g. Extra milk, late delivery"
-            value={note}
-            onChange={(event) => onNoteChange(event.target.value)}
+          <Input
+            label="Quantity delivered (litres)"
+            type="number"
+            min="0.01"
+            max="99"
+            step="0.01"
+            required
+            value={quantity}
+            placeholder={String(defaultQuantity)}
+            classNames={inputClassNames}
+            onChange={onQuantityChange}
           />
-        </label>
+        )}
+        <Input
+          label="Note (optional)"
+          type="text"
+          maxLength={120}
+          placeholder="e.g. Extra milk, late delivery"
+          value={note}
+          classNames={inputClassNames}
+          onChange={onNoteChange}
+        />
         <div className="form-actions">
-          <button className="button button-primary" type="submit">
-            Save entry <span aria-hidden="true">→</span>
-          </button>
-          <button
+          <Button className="button-primary" type="submit">
+            <Save aria-hidden="true" size={16} />
+            Save entry
+          </Button>
+          <Button
             className="button button-quiet"
+            variant="ghost"
+            size="md"
             type="button"
             disabled={!entry}
             onClick={onClear}
           >
-            Clear date
-          </button>
+            <Trash2 aria-hidden="true" size={15} />
+            Clear entry
+          </Button>
         </div>
       </form>
-    </section>
+    </Card>
   );
 }

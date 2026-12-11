@@ -1,5 +1,33 @@
 import { getCycleBounds } from "../../../lib/billing";
-import type { BillingCycleStats, Entries, Settings } from "../../../types";
+import type {
+  BillingCycleStats,
+  DeliveryStatus,
+  Entries,
+  Settings,
+} from "../../../types";
+
+export type MonthlyAnalyticsDay = {
+  date: string;
+  day: number;
+  status: DeliveryStatus | "unmarked";
+  litres: number;
+  cumulativeBill: number;
+};
+
+export type MonthlyAnalytics = {
+  days: MonthlyAnalyticsDay[];
+  statuses: {
+    delivered: number;
+    absent: number;
+    unmarked: number;
+  };
+};
+
+export type MonthlyBillTotal = {
+  key: string;
+  litres: number;
+  bill: number;
+};
 
 export type MonthlyStats = {
   litres: number;
@@ -43,6 +71,75 @@ export function calculateMonthlyStats(
     pending: daysInMonth - monthEntries.length,
     bill: litres * rate,
   };
+}
+
+export function calculateMonthlyAnalytics(
+  entries: Entries,
+  month: Date,
+  rate: number,
+): MonthlyAnalytics {
+  const year = month.getFullYear();
+  const monthIndex = month.getMonth();
+  const dayCount = new Date(year, monthIndex + 1, 0).getDate();
+  const statuses: MonthlyAnalytics["statuses"] = {
+    delivered: 0,
+    absent: 0,
+    unmarked: 0,
+  };
+  let cumulativeLitres = 0;
+
+  const days = Array.from({ length: dayCount }, (_, index) => {
+    const day = index + 1;
+    const date = `${year}-${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    const entry = entries[date];
+    const status = entry?.status ?? "unmarked";
+    const litres =
+      status === "delivered" ? Number(entry?.qty) || 0 : 0;
+
+    statuses[status] += 1;
+    cumulativeLitres += litres;
+
+    return {
+      date,
+      day,
+      status,
+      litres,
+      cumulativeBill: cumulativeLitres * rate,
+    };
+  });
+
+  return { days, statuses };
+}
+
+export function calculateMonthlyBillTrend(
+  entries: Entries,
+  endMonth: Date,
+  rate: number,
+): MonthlyBillTotal[] {
+  const months = Array.from({ length: 12 }, (_, index) => {
+    const date = new Date(
+      endMonth.getFullYear(),
+      endMonth.getMonth() - 11 + index,
+      1,
+    );
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    return { key, litres: 0 };
+  });
+  const monthsByKey = new Map(months.map((month) => [month.key, month]));
+
+  for (const [date, entry] of Object.entries(entries)) {
+    if (entry.status !== "delivered") continue;
+    const month = monthsByKey.get(date.slice(0, 7));
+    if (month) {
+      month.litres += Number(entry.qty) || 0;
+    }
+  }
+
+  return months.map(({ key, litres }) => ({
+    key,
+    litres,
+    bill: litres * rate,
+  }));
 }
 
 export function calculateCycleStats(

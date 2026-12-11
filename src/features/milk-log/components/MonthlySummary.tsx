@@ -1,4 +1,5 @@
 import { money, litresLabel } from "../../../lib/formatters";
+import { Card } from "@/components/motion/card";
 
 type MonthlySummaryProps = {
   litres: number;
@@ -14,11 +15,11 @@ export function MonthlySummary({
   pendingDays,
 }: MonthlySummaryProps) {
   return (
-    <section className="panel monthly-panel">
+    <Card className="panel monthly-panel" role="region" aria-labelledby="monthly-title">
       <div className="panel-heading">
         <div>
           <span className="eyebrow">MONTHLY OVERVIEW</span>
-          <h2>Billing summary</h2>
+          <h2 id="monthly-title">Billing summary</h2>
         </div>
       </div>
       <div className="summary-list">
@@ -42,6 +43,6 @@ export function MonthlySummary({
       <p className="summary-caption">
         Only days with a saved entry are included in your total.
       </p>
-    </section>
+    </Card>
   );
 }

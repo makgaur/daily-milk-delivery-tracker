@@ -1,6 +1,8 @@
 # MilkLog
 
-MilkLog tracks daily milk deliveries, household billing, and shared household records. The frontend is built with React, TypeScript, and Vite; Supabase provides authentication, storage, and realtime updates.
+MilkLog tracks daily milk deliveries, household billing, and shared household records. The frontend uses React, TypeScript, Vite, Tailwind CSS v4, and selected BeUI components; Supabase provides authentication, storage, and realtime updates.
+
+Choose a light or dark appearance that is saved in this browser. The Analytics section includes selected-month charts for daily deliveries, cumulative estimated billing, and delivery status, plus a 12-calendar-month bill trend that is independent of billing cycles.
 
 ## Run locally
 

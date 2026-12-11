@@ -5,20 +5,54 @@ import {
   type ChangeEvent,
   type FormEvent,
 } from "react";
-import { AuthPanel } from "../components/AuthPanel";
+import {
+  CalendarCheck2,
+  CalendarDays,
+  ChartLine,
+  CircleX,
+  House,
+  LayoutDashboard,
+  Milk,
+  ReceiptText,
+  Settings2,
+  Wallet,
+} from "lucide-react";
+import {
+  AnimatedSidebar,
+  AnimatedSidebarClose,
+  AnimatedSidebarContent,
+  AnimatedSidebarFooter,
+  AnimatedSidebarGroup,
+  AnimatedSidebarGroupContent,
+  AnimatedSidebarGroupLabel,
+  AnimatedSidebarHeader,
+  AnimatedSidebarInset,
+  AnimatedSidebarMenu,
+  AnimatedSidebarMenuButton,
+  AnimatedSidebarMenuItem,
+  AnimatedSidebarProvider,
+} from "@/components/motion/animated-sidebar";
 import { AppHeader } from "../components/AppHeader";
 import { AppSkeleton } from "../components/AppSkeleton";
+import { AuthPanel } from "../components/AuthPanel";
 import { BillingCyclePanel } from "../components/BillingCyclePanel";
 import { CalendarPanel } from "../components/CalendarPanel";
 import { EntryEditor } from "../components/EntryEditor";
 import { HouseholdBar } from "../components/HouseholdBar";
 import { MonthlySummary } from "../components/MonthlySummary";
+import { MonthlyAnalytics } from "../components/MonthlyAnalytics";
 import { SettingsPanel } from "../components/SettingsPanel";
 import { StatCard } from "../components/StatCard";
+import { useThemePreference } from "../../../hooks/useThemePreference";
 import { useAuthSession } from "../../../hooks/useAuthSession";
 import { useMilkLog } from "../../../hooks/useMilkLog";
 import { useToast } from "../../../hooks/useToast";
-import { errorMessage, isoDate, litresLabel, money } from "../../../lib/formatters";
+import {
+  errorMessage,
+  isoDate,
+  litresLabel,
+  money,
+} from "../../../lib/formatters";
 import { parseBackup } from "../../../lib/localDatabase";
 import { createBackup, createCsv } from "../utils/exportData";
 import {
@@ -26,6 +60,43 @@ import {
   calculateMonthlyStats,
 } from "../utils/calculations";
 import type { DeliveryStatus, Settings } from "../../../types";
+
+type Section = "overview" | "calendar" | "billing" | "analytics" | "settings";
+
+const navigation: {
+  id: Section;
+  label: string;
+  icon: typeof LayoutDashboard;
+}[] = [
+  { id: "overview", label: "Overview", icon: LayoutDashboard },
+  { id: "calendar", label: "Delivery calendar", icon: CalendarDays },
+  { id: "billing", label: "Billing", icon: ReceiptText },
+  { id: "analytics", label: "Analytics", icon: ChartLine },
+  { id: "settings", label: "Settings & data", icon: Settings2 },
+];
+
+const sectionContent: Record<Section, { title: string; subtitle: string }> = {
+  overview: {
+    title: "Overview",
+    subtitle: "A clear view of your household's deliveries and billing.",
+  },
+  calendar: {
+    title: "Delivery calendar",
+    subtitle: "Select a date to add or update a delivery.",
+  },
+  billing: {
+    title: "Billing",
+    subtitle: "Follow your current billing cycle and monthly total.",
+  },
+  analytics: {
+    title: "Analytics",
+    subtitle: "Explore delivery and estimated billing trends by month.",
+  },
+  settings: {
+    title: "Settings & data",
+    subtitle: "Manage household preferences and keep your records safe.",
+  },
+};
 
 function download(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
@@ -39,6 +110,7 @@ function download(blob: Blob, filename: string) {
 export function MilkLogPage() {
   const { user, ready, message, signIn, signUp, signOut } = useAuthSession();
   const { toast, showToast } = useToast();
+  const { theme, toggleTheme } = useThemePreference(showToast);
   const {
     database,
     households,
@@ -54,6 +126,7 @@ export function MilkLogPage() {
     restoreDatabase,
   } = useMilkLog(user, showToast);
   const { entries, settings } = database;
+  const [section, setSection] = useState<Section>("overview");
   const [month, setMonth] = useState(() => {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
@@ -73,6 +146,7 @@ export function MilkLogPage() {
     () => calculateCycleStats(entries, settings),
     [entries, settings],
   );
+  const currentSection = sectionContent[section];
 
   useEffect(() => {
     setDraftStatus(selectedEntry?.status ?? "delivered");
@@ -90,14 +164,15 @@ export function MilkLogPage() {
     setSelectedDate(isoDate(nextMonth));
   }
 
-  async function handleAddHousehold() {
-    const name = window.prompt("Enter household name:");
-    if (!name?.trim()) return;
+  async function handleAddHousehold(name: string): Promise<boolean> {
     try {
       await addHousehold(name);
+      showToast(`Household "${name}" created`);
+      return true;
     } catch (error) {
       console.error("Could not create household:", error);
       showToast(`Unable to create household: ${errorMessage(error)}`);
+      return false;
     }
   }
 
@@ -127,7 +202,7 @@ export function MilkLogPage() {
         qty: quantity,
         note: draftNote.trim(),
       });
-      showToast("Saved and synced");
+      showToast("Delivery saved and synced");
     } catch (error) {
       console.error("Could not save delivery entry:", error);
       showToast(`Cloud save failed: ${errorMessage(error)}`);
@@ -186,49 +261,182 @@ export function MilkLogPage() {
 
   if (!ready || (user !== null && isLoading)) return <AppSkeleton />;
 
+  if (!user) {
+    return (
+      <div className="app-shell auth-shell">
+        <main className="auth-page">
+          <AuthPanel
+            message={message}
+            theme={theme}
+            onThemeToggle={toggleTheme}
+            onSignIn={signIn}
+            onSignUp={signUp}
+          />
+        </main>
+      </div>
+    );
+  }
+
+  const stats = [
+    {
+      label: "Milk delivered",
+      value: litresLabel(monthStats.litres),
+      accent: "green" as const,
+      icon: <Milk aria-hidden="true" size={17} />,
+    },
+    {
+      label: "Delivery days",
+      value: String(monthStats.delivered),
+      icon: <CalendarCheck2 aria-hidden="true" size={17} />,
+    },
+    {
+      label: "Absent days",
+      value: String(monthStats.absent),
+      accent: "red" as const,
+      icon: <CircleX aria-hidden="true" size={17} />,
+    },
+    {
+      label: "Estimated bill",
+      value: money(monthStats.bill),
+      icon: <Wallet aria-hidden="true" size={17} />,
+    },
+  ];
+
   return (
-    <div className="app-shell">
-      <AppHeader
-        month={month}
-        rate={settings.rate}
-        onPrevious={() => moveMonth(-1)}
-        onNext={() => moveMonth(1)}
-      />
-      {user ? (
-        <main className="page-content">
+    <AnimatedSidebarProvider
+      className="app-shell"
+      style={{ "--sidebar-width": "17rem", "--sidebar-width-icon": "4.5rem" }}
+    >
+      <AnimatedSidebar
+        ariaLabel="MilkLog navigation"
+        collapsible="icon"
+        className="app-sidebar"
+        panelClassName="sidebar-panel"
+      >
+        <AnimatedSidebarHeader className="sidebar-header">
+          <div className="sidebar-brand">
+            <span className="brand-mark">
+              <Milk aria-hidden="true" size={20} />
+            </span>
+            <span className="brand-name">MilkLog</span>
+            <AnimatedSidebarClose className="sidebar-close">
+              <span aria-hidden="true">×</span>
+            </AnimatedSidebarClose>
+          </div>
+        </AnimatedSidebarHeader>
+        <AnimatedSidebarContent className="sidebar-content">
+          <AnimatedSidebarGroup>
+            <AnimatedSidebarGroupLabel>YOUR HOUSEHOLD</AnimatedSidebarGroupLabel>
+            <AnimatedSidebarGroupContent>
+              <AnimatedSidebarMenu>
+                {navigation.map(({ id, label, icon: Icon }) => (
+                  <AnimatedSidebarMenuItem key={id}>
+                    <AnimatedSidebarMenuButton
+                      className="app-nav-button"
+                      icon={<Icon aria-hidden="true" size={17} />}
+                      isActive={section === id}
+                      onSelect={() => setSection(id)}
+                    >
+                      {label}
+                    </AnimatedSidebarMenuButton>
+                  </AnimatedSidebarMenuItem>
+                ))}
+              </AnimatedSidebarMenu>
+            </AnimatedSidebarGroupContent>
+          </AnimatedSidebarGroup>
+        </AnimatedSidebarContent>
+        <AnimatedSidebarFooter className="sidebar-footer">
           <HouseholdBar
             households={households}
             activeHouseholdId={activeHouseholdId}
             householdLoading={householdLoading}
-            cloudStatus={cloudStatus}
             onHouseholdChange={changeHousehold}
-            onAddHousehold={() => void handleAddHousehold()}
+            onAddHousehold={handleAddHousehold}
             onSignOut={() => void handleSignOut()}
           />
+          <div className="sidebar-footnote">
+            <House aria-hidden="true" size={13} />
+            Shared household records
+          </div>
+        </AnimatedSidebarFooter>
+      </AnimatedSidebar>
+      <AnimatedSidebarInset className="main-content">
+        <AppHeader
+          title={currentSection.title}
+          subtitle={currentSection.subtitle}
+          month={month}
+          rate={settings.rate}
+          cloudStatus={cloudStatus}
+          theme={theme}
+          onThemeToggle={toggleTheme}
+          showMonthNavigation={section !== "settings"}
+          onPrevious={() => moveMonth(-1)}
+          onNext={() => moveMonth(1)}
+        />
+        <main className="page-content">
+          {section !== "settings" && (
+            <section className="stats-grid" aria-label="Monthly statistics">
+              {stats.map((stat) => (
+                <StatCard key={stat.label} {...stat} />
+              ))}
+            </section>
+          )}
 
-          <section className="stats-grid" aria-label="Monthly statistics">
-            <StatCard
-              label="Total delivered"
-              value={litresLabel(monthStats.litres)}
-              accent="green"
-            />
-            <StatCard
-              label="Absent days"
-              value={String(monthStats.absent)}
-              accent="red"
-            />
-            <StatCard label="Delivery days" value={String(monthStats.delivered)} />
-            <StatCard
-              label="Estimated monthly bill"
-              value={money(monthStats.bill)}
-            />
-          </section>
+          {section === "overview" && (
+            <>
+              <section className="content-grid overview-grid">
+                <div className="content-column">
+                  <BillingCyclePanel
+                    startDay={settings.billingStartDay}
+                    stats={cycleStats}
+                  />
+                  <EntryEditor
+                    selectedDate={selectedDate}
+                    entry={selectedEntry}
+                    status={draftStatus}
+                    quantity={draftQuantity}
+                    note={draftNote}
+                    defaultQuantity={settings.defaultQty}
+                    onDateChange={setSelectedDate}
+                    onStatusChange={setDraftStatus}
+                    onQuantityChange={setDraftQuantity}
+                    onNoteChange={setDraftNote}
+                    onSave={(event) => void handleSaveEntry(event)}
+                    onClear={() => void handleClearEntry()}
+                  />
+                </div>
+                <div className="content-column">
+                  <MonthlySummary
+                    litres={monthStats.litres}
+                    rate={settings.rate}
+                    bill={monthStats.bill}
+                    pendingDays={monthStats.pending}
+                  />
+                  <div className="overview-note">
+                    <span className="overview-note-icon">
+                      <CalendarDays aria-hidden="true" size={18} />
+                    </span>
+                    <div>
+                      <strong>Keep your month up to date</strong>
+                      <p>
+                        Unmarked dates stay open until you record a delivery or
+                        mark an absence.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </>
+          )}
 
-          <section className="content-grid">
-            <div className="content-column">
-              <BillingCyclePanel
-                startDay={settings.billingStartDay}
-                stats={cycleStats}
+          {section === "calendar" && (
+            <section className="calendar-layout">
+              <CalendarPanel
+                month={month}
+                today={today}
+                selected={selectedDate}
+                entries={entries}
+                onSelect={setSelectedDate}
               />
               <EntryEditor
                 selectedDate={selectedDate}
@@ -244,15 +452,30 @@ export function MilkLogPage() {
                 onSave={(event) => void handleSaveEntry(event)}
                 onClear={() => void handleClearEntry()}
               />
-            </div>
+            </section>
+          )}
 
-            <div className="content-column">
+          {section === "billing" && (
+            <section className="content-grid billing-grid">
+              <BillingCyclePanel
+                startDay={settings.billingStartDay}
+                stats={cycleStats}
+              />
               <MonthlySummary
                 litres={monthStats.litres}
                 rate={settings.rate}
                 bill={monthStats.bill}
                 pendingDays={monthStats.pending}
               />
+            </section>
+          )}
+
+          {section === "analytics" && (
+            <MonthlyAnalytics entries={entries} month={month} rate={settings.rate} />
+          )}
+
+          {section === "settings" && (
+            <section className="settings-layout">
               <SettingsPanel
                 settings={settings}
                 onSaveSettings={(next) => void handleSaveSettings(next)}
@@ -260,30 +483,31 @@ export function MilkLogPage() {
                 onBackup={downloadBackup}
                 onRestore={(event) => void handleRestoreBackup(event)}
               />
-            </div>
-          </section>
+              <div className="settings-note">
+                <span className="settings-note-icon">
+                  <House aria-hidden="true" size={18} />
+                </span>
+                <div>
+                  <strong>Made for shared homes</strong>
+                  <p>
+                    Everyone in your household sees the same delivery history
+                    and billing settings.
+                  </p>
+                </div>
+              </div>
+            </section>
+          )}
 
-          <CalendarPanel
-            month={month}
-            today={today}
-            selected={selectedDate}
-            entries={entries}
-            onSelect={setSelectedDate}
-          />
           <footer className="app-footer">
             MilkLog <span>·</span> A shared record for your household
           </footer>
         </main>
-      ) : (
-        <main className="page-content auth-page">
-          <AuthPanel message={message} onSignIn={signIn} onSignUp={signUp} />
-        </main>
-      )}
+      </AnimatedSidebarInset>
       {toast && (
-        <div className="toast-message" role="status">
+        <div className="toast-message" role="status" aria-live="polite">
           {toast}
         </div>
       )}
-    </div>
+    </AnimatedSidebarProvider>
   );
 }
