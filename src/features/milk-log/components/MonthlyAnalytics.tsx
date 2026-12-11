@@ -11,7 +11,6 @@ import {
 type MonthlyAnalyticsProps = {
   entries: Entries;
   month: Date;
-  rate: number;
 };
 
 const chartHeight = 220;
@@ -180,9 +179,9 @@ function CumulativeBillChart({
         className="analytics-chart"
         viewBox={`0 0 ${width} ${chartHeight}`}
         role="img"
-        aria-label={`Cumulative estimated bill for ${dayCount} days, reaching ${money(days.at(-1)?.cumulativeBill ?? 0)}`}
+        aria-label={`Cumulative recorded bill for ${dayCount} days, reaching ${money(days.at(-1)?.cumulativeBill ?? 0)}`}
       >
-        <title>Cumulative estimated bill</title>
+        <title>Cumulative recorded bill</title>
         <desc>
           Line chart of the estimated bill as deliveries are recorded through
           the selected month.
@@ -265,10 +264,10 @@ function MonthlyBillTrendChart({
         role="img"
         aria-label={`Estimated delivery bills by calendar month for the 12 months ending ${formatDay(`${months[monthCount - 1].key}-01`, { month: "long", year: "numeric" })}`}
       >
-        <title>Estimated bill by calendar month</title>
+        <title>Recorded bill by calendar month</title>
         <desc>
-          Each bar totals delivered milk for one calendar month and uses the
-          currently configured rate, independent of billing-cycle dates.
+          Each bar totals saved entry amounts for one calendar month,
+          independent of billing-cycle dates.
         </desc>
         {[0, maxBill / 2, maxBill].map((tick, index) => {
           const y = chartY(tick, maxBill);
@@ -374,15 +373,14 @@ function DeliveryStatusChart({
 export function MonthlyAnalytics({
   entries,
   month,
-  rate,
 }: MonthlyAnalyticsProps) {
   const analytics = useMemo(
-    () => calculateMonthlyAnalytics(entries, month, rate),
-    [entries, month, rate],
+    () => calculateMonthlyAnalytics(entries, month),
+    [entries, month],
   );
   const billTrend = useMemo(
-    () => calculateMonthlyBillTrend(entries, month, rate),
-    [entries, month, rate],
+    () => calculateMonthlyBillTrend(entries, month),
+    [entries, month],
   );
 
   return (
@@ -396,7 +394,7 @@ export function MonthlyAnalytics({
       </ChartPanel>
       <ChartPanel
         eyebrow="BILLING TREND"
-        title="Cumulative estimated bill"
+        title="Cumulative recorded bill"
         caption="The total increases only on days with a recorded delivery."
       >
         <CumulativeBillChart days={analytics.days} />
@@ -404,7 +402,7 @@ export function MonthlyAnalytics({
       <ChartPanel
         eyebrow="LAST 12 CALENDAR MONTHS"
         title="Monthly bill trend"
-        caption="Shows the 12 calendar months ending in the selected month; totals use the current rate, independent of billing-cycle dates."
+        caption="Shows the 12 calendar months ending in the selected month; totals use saved entry amounts, independent of billing-cycle dates."
       >
         <MonthlyBillTrendChart months={billTrend} />
       </ChartPanel>

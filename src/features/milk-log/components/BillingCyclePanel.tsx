@@ -21,7 +21,7 @@ export function BillingCyclePanel({
         <span className="cycle-badge">Starts on {startDay}</span>
       </div>
       <div className="cycle-total">
-        <span>Estimated cycle total</span>
+        <span>Recorded cycle total</span>
         <strong>{money(stats.bill)}</strong>
       </div>
       <div className="cycle-details">

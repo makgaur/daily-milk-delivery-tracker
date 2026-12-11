@@ -861,6 +861,25 @@
       margin-top: 2px;
     }
 
+    .entry-amount-preview {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border: 1px solid #e4eee1;
+      border-radius: 12px;
+      padding: 11px 12px;
+      color: #718174;
+      background: #f5f9f2;
+      font-size: 11px;
+    }
+
+    .entry-amount-preview strong {
+      color: #397750;
+      font-size: 14px;
+      font-weight: 680;
+    }
+
     .button-primary {
       min-height: 42px;
       border-radius: 12px;
@@ -2049,6 +2068,16 @@
 
     .dark .summary-list > div {
       border-color: var(--border);
+    }
+
+    .dark .entry-amount-preview {
+      border-color: rgb(113 191 136 / 20%);
+      color: #a4b4a7;
+      background: rgb(55 90 62 / 25%);
+    }
+
+    .dark .entry-amount-preview strong {
+      color: #a9d8b2;
     }
 
     .dark .status-switch button {

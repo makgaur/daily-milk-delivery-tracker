@@ -59,6 +59,7 @@ import {
   calculateCycleStats,
   calculateMonthlyStats,
 } from "../utils/calculations";
+import { calculateEntryAmount } from "../utils/pricing";
 import type { DeliveryStatus, Settings } from "../../../types";
 
 type Section = "overview" | "calendar" | "billing" | "analytics" | "settings";
@@ -134,13 +135,16 @@ export function MilkLogPage() {
   const [selectedDate, setSelectedDate] = useState(() => isoDate(new Date()));
   const [draftStatus, setDraftStatus] = useState<DeliveryStatus>("delivered");
   const [draftQuantity, setDraftQuantity] = useState("1");
+  const [draftRatePerLitre, setDraftRatePerLitre] = useState(
+    String(settings.rate),
+  );
   const [draftNote, setDraftNote] = useState("");
 
   const today = useMemo(() => isoDate(new Date()), []);
   const selectedEntry = entries[selectedDate];
   const monthStats = useMemo(
-    () => calculateMonthlyStats(entries, month, settings.rate),
-    [entries, month, settings.rate],
+    () => calculateMonthlyStats(entries, month),
+    [entries, month],
   );
   const cycleStats = useMemo(
     () => calculateCycleStats(entries, settings),
@@ -151,8 +155,11 @@ export function MilkLogPage() {
   useEffect(() => {
     setDraftStatus(selectedEntry?.status ?? "delivered");
     setDraftQuantity(String(selectedEntry?.qty ?? settings.defaultQty));
+    setDraftRatePerLitre(
+      String(selectedEntry?.ratePerLitre ?? settings.rate),
+    );
     setDraftNote(selectedEntry?.note ?? "");
-  }, [selectedEntry, settings.defaultQty]);
+  }, [selectedEntry, settings.defaultQty, settings.rate]);
 
   function moveMonth(direction: -1 | 1) {
     const nextMonth = new Date(
@@ -188,6 +195,7 @@ export function MilkLogPage() {
   async function handleSaveEntry(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const quantity = draftStatus === "delivered" ? Number(draftQuantity) : 0;
+    const ratePerLitre = Number(draftRatePerLitre);
     if (
       draftStatus === "delivered" &&
       (!Number.isFinite(quantity) || quantity <= 0)
@@ -195,11 +203,25 @@ export function MilkLogPage() {
       showToast("Enter a valid quantity.");
       return;
     }
+    if (!Number.isFinite(ratePerLitre) || ratePerLitre < 0) {
+      showToast("Enter a valid price per litre.");
+      return;
+    }
+    const amount =
+      draftStatus === "delivered"
+        ? calculateEntryAmount(quantity, ratePerLitre)
+        : 0;
+    if (!Number.isFinite(amount)) {
+      showToast("The entry amount is outside the supported range.");
+      return;
+    }
 
     try {
       await saveEntry(selectedDate, {
         status: draftStatus,
         qty: quantity,
+        ratePerLitre,
+        amount,
         note: draftNote.trim(),
       });
       showToast("Delivery saved and synced");
@@ -230,7 +252,7 @@ export function MilkLogPage() {
 
   function exportCsv() {
     download(
-      new Blob([createCsv(entries, settings)], {
+      new Blob([createCsv(entries)], {
         type: "text/csv;charset=utf-8",
       }),
       "milklog-records.csv",
@@ -296,7 +318,7 @@ export function MilkLogPage() {
       icon: <CircleX aria-hidden="true" size={17} />,
     },
     {
-      label: "Estimated bill",
+      label: "Recorded amount",
       value: money(monthStats.bill),
       icon: <Wallet aria-hidden="true" size={17} />,
     },
@@ -397,9 +419,12 @@ export function MilkLogPage() {
                     quantity={draftQuantity}
                     note={draftNote}
                     defaultQuantity={settings.defaultQty}
+                    ratePerLitre={draftRatePerLitre}
+                    defaultRate={settings.rate}
                     onDateChange={setSelectedDate}
                     onStatusChange={setDraftStatus}
                     onQuantityChange={setDraftQuantity}
+                    onRatePerLitreChange={setDraftRatePerLitre}
                     onNoteChange={setDraftNote}
                     onSave={(event) => void handleSaveEntry(event)}
                     onClear={() => void handleClearEntry()}
@@ -408,7 +433,6 @@ export function MilkLogPage() {
                 <div className="content-column">
                   <MonthlySummary
                     litres={monthStats.litres}
-                    rate={settings.rate}
                     bill={monthStats.bill}
                     pendingDays={monthStats.pending}
                   />
@@ -445,9 +469,12 @@ export function MilkLogPage() {
                 quantity={draftQuantity}
                 note={draftNote}
                 defaultQuantity={settings.defaultQty}
+                ratePerLitre={draftRatePerLitre}
+                defaultRate={settings.rate}
                 onDateChange={setSelectedDate}
                 onStatusChange={setDraftStatus}
                 onQuantityChange={setDraftQuantity}
+                onRatePerLitreChange={setDraftRatePerLitre}
                 onNoteChange={setDraftNote}
                 onSave={(event) => void handleSaveEntry(event)}
                 onClear={() => void handleClearEntry()}
@@ -463,7 +490,6 @@ export function MilkLogPage() {
               />
               <MonthlySummary
                 litres={monthStats.litres}
-                rate={settings.rate}
                 bill={monthStats.bill}
                 pendingDays={monthStats.pending}
               />
@@ -471,7 +497,7 @@ export function MilkLogPage() {
           )}
 
           {section === "analytics" && (
-            <MonthlyAnalytics entries={entries} month={month} rate={settings.rate} />
+            <MonthlyAnalytics entries={entries} month={month} />
           )}
 
           {section === "settings" && (

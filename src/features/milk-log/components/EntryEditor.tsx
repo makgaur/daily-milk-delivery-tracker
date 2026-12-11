@@ -3,19 +3,23 @@ import { Check, Save, Trash2 } from "lucide-react";
 import { Button } from "@/components/motion/button/base";
 import { Card } from "@/components/motion/card";
 import { Input } from "@/components/motion/input";
-import { formatDay } from "../../../lib/formatters";
+import { formatDay, money } from "../../../lib/formatters";
 import type { DeliveryEntry, DeliveryStatus } from "../../../types";
+import { calculateEntryAmount } from "../utils/pricing";
 
 type EntryEditorProps = {
   selectedDate: string;
   entry?: DeliveryEntry;
   status: DeliveryStatus;
   quantity: string;
+  ratePerLitre: string;
+  defaultRate: number;
   note: string;
   defaultQuantity: number;
   onDateChange: (date: string) => void;
   onStatusChange: (status: DeliveryStatus) => void;
   onQuantityChange: (quantity: string) => void;
+  onRatePerLitreChange: (rate: string) => void;
   onNoteChange: (note: string) => void;
   onSave: (event: FormEvent<HTMLFormElement>) => void;
   onClear: () => void;
@@ -32,15 +36,28 @@ export function EntryEditor({
   entry,
   status,
   quantity,
+  ratePerLitre,
+  defaultRate,
   note,
   defaultQuantity,
   onDateChange,
   onStatusChange,
   onQuantityChange,
+  onRatePerLitreChange,
   onNoteChange,
   onSave,
   onClear,
 }: EntryEditorProps) {
+  const parsedQuantity = Number(quantity);
+  const parsedRate = Number(ratePerLitre);
+  const amountPreview =
+    Number.isFinite(parsedQuantity) &&
+    parsedQuantity > 0 &&
+    Number.isFinite(parsedRate) &&
+    parsedRate >= 0
+      ? calculateEntryAmount(parsedQuantity, parsedRate)
+      : 0;
+
   return (
     <Card className="panel entry-panel" role="region" aria-labelledby="entry-title">
       <div className="panel-heading">
@@ -96,18 +113,35 @@ export function EntryEditor({
           </div>
         </fieldset>
         {status === "delivered" && (
-          <Input
-            label="Quantity delivered (litres)"
-            type="number"
-            min="0.01"
-            max="99"
-            step="0.01"
-            required
-            value={quantity}
-            placeholder={String(defaultQuantity)}
-            classNames={inputClassNames}
-            onChange={onQuantityChange}
-          />
+          <>
+            <Input
+              label="Quantity delivered (litres)"
+              type="number"
+              min="0.01"
+              max="99"
+              step="0.01"
+              required
+              value={quantity}
+              placeholder={String(defaultQuantity)}
+              classNames={inputClassNames}
+              onChange={onQuantityChange}
+            />
+            <Input
+              label="Price per litre for this entry (₹)"
+              type="number"
+              min="0"
+              step="0.01"
+              required
+              value={ratePerLitre}
+              placeholder={String(defaultRate)}
+              classNames={inputClassNames}
+              onChange={onRatePerLitreChange}
+            />
+            <div className="entry-amount-preview" aria-live="polite">
+              <span>Entry amount</span>
+              <strong>{money(amountPreview)}</strong>
+            </div>
+          </>
         )}
         <Input
           label="Note (optional)"

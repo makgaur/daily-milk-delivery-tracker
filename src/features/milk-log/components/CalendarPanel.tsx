@@ -1,4 +1,4 @@
-import { formatDay, isoDate } from "../../../lib/formatters";
+import { formatDay, isoDate, money } from "../../../lib/formatters";
 import type { Entries } from "../../../types";
 import { Card } from "@/components/motion/card";
 
@@ -69,6 +69,9 @@ export function CalendarPanel({
               ? "Absent"
               : `${entry.qty} litres`
             : "No entry";
+          const entryDetails = entry
+            ? `${money(entry.ratePerLitre)} per litre, amount ${money(entry.amount)}`
+            : "";
 
           return (
             <button
@@ -79,7 +82,8 @@ export function CalendarPanel({
                 weekday: "long",
                 day: "numeric",
                 month: "long",
-              })}: ${label}`}
+              })}: ${label}${entryDetails ? `, ${entryDetails}` : ""}`}
+              title={entryDetails || undefined}
               aria-pressed={key === selected}
               onClick={() => onSelect(key)}
             >

@@ -100,10 +100,13 @@ export function AppHeader({
               </Button>
             </nav>
           )}
-          <div className="rate-chip">
+          <div
+            className="rate-chip"
+            title={`Default rate: ${money(rate)} per litre`}
+          >
             <Milk aria-hidden="true" size={16} />
             <span>{money(rate)}</span>
-            <span className="rate-unit">/ litre</span>
+            <span className="rate-unit">default / litre</span>
           </div>
         </div>
       </div>

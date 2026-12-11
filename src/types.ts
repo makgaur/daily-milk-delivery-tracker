@@ -3,6 +3,8 @@ export type DeliveryStatus = "delivered" | "absent";
 export type DeliveryEntry = {
   status: DeliveryStatus;
   qty: number;
+  ratePerLitre: number;
+  amount: number;
   note: string;
 };
 

@@ -3,17 +3,17 @@ import { Card } from "@/components/motion/card";
 
 type MonthlySummaryProps = {
   litres: number;
-  rate: number;
   bill: number;
   pendingDays: number;
 };
 
 export function MonthlySummary({
   litres,
-  rate,
   bill,
   pendingDays,
 }: MonthlySummaryProps) {
+  const averageRate = litres > 0 ? bill / litres : 0;
+
   return (
     <Card className="panel monthly-panel" role="region" aria-labelledby="monthly-title">
       <div className="panel-heading">
@@ -28,11 +28,11 @@ export function MonthlySummary({
           <strong>{litresLabel(litres)}</strong>
         </div>
         <div>
-          <span>Rate per litre</span>
-          <strong>{money(rate)}</strong>
+          <span>Average recorded rate</span>
+          <strong>{money(averageRate)} / L</strong>
         </div>
         <div className="summary-total">
-          <span>Estimated amount</span>
+          <span>Total recorded amount</span>
           <strong>{money(bill)}</strong>
         </div>
         <div>

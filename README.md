@@ -2,7 +2,7 @@
 
 MilkLog tracks daily milk deliveries, household billing, and shared household records. The frontend uses React, TypeScript, Vite, Tailwind CSS v4, and selected BeUI components; Supabase provides authentication, storage, and realtime updates.
 
-Choose a light or dark appearance that is saved in this browser. The Analytics section includes selected-month charts for daily deliveries, cumulative estimated billing, and delivery status, plus a 12-calendar-month bill trend that is independent of billing cycles.
+Choose a light or dark appearance that is saved in this browser. Each delivery keeps its own litre rate and amount, defaulting to the household rate unless you override it. Billing summaries, analytics, backups, and CSV exports use those saved entry amounts. The Analytics section also includes a 12-calendar-month trend independent of billing cycles.
 
 ## Run locally
 

@@ -77,7 +77,7 @@ export function SettingsPanel({
       </div>
       <div className="settings-grid">
         <Input
-          label="Milk price (₹ / litre)"
+          label="Default milk price (₹ / litre)"
           type="number"
           min="0"
           step="0.01"
@@ -140,8 +140,9 @@ export function SettingsPanel({
         </label>
       </div>
       <p className="helper-text">
-        Download a backup periodically. Your household records sync through
-        Supabase.
+        The default milk price applies to new entries; saved entries keep their
+        own rates and amounts. Download a backup periodically; household
+        records sync through Supabase.
       </p>
     </Card>
   );
