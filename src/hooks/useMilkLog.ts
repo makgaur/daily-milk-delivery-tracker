@@ -109,7 +109,10 @@ export function useMilkLog(
 
     async function syncHousehold() {
       setCloudStatus("Syncing household records…");
-      const snapshot = await fetchHouseholdSnapshot(householdId);
+      const snapshot = await fetchHouseholdSnapshot(
+        householdId,
+        databaseRef.current.settings.rate,
+      );
       if (!current) return;
 
       const nextSettings = snapshot.settings ?? databaseRef.current.settings;

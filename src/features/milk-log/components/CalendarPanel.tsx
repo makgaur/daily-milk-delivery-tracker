@@ -1,5 +1,6 @@
-import { formatDay, isoDate } from "../../../lib/formatters";
+import { formatDay, isoDate, money } from "../../../lib/formatters";
 import type { Entries } from "../../../types";
+import { Card } from "@/components/motion/card";
 
 type CalendarPanelProps = {
   month: Date;
@@ -25,11 +26,15 @@ export function CalendarPanel({
   ).getDate();
 
   return (
-    <section className="panel calendar-panel">
+    <Card
+      className="panel calendar-panel"
+      role="region"
+      aria-labelledby="calendar-title"
+    >
       <div className="panel-heading">
         <div>
           <span className="eyebrow">YOUR MONTH AT A GLANCE</span>
-          <h2>Delivery calendar</h2>
+          <h2 id="calendar-title">Delivery calendar</h2>
         </div>
         <div className="legend" aria-label="Calendar legend">
           <span>
@@ -64,6 +69,9 @@ export function CalendarPanel({
               ? "Absent"
               : `${entry.qty} litres`
             : "No entry";
+          const entryDetails = entry
+            ? `${money(entry.ratePerLitre)} per litre, amount ${money(entry.amount)}`
+            : "";
 
           return (
             <button
@@ -74,7 +82,8 @@ export function CalendarPanel({
                 weekday: "long",
                 day: "numeric",
                 month: "long",
-              })}: ${label}`}
+              })}: ${label}${entryDetails ? `, ${entryDetails}` : ""}`}
+              title={entryDetails || undefined}
               aria-pressed={key === selected}
               onClick={() => onSelect(key)}
             >
@@ -94,6 +103,6 @@ export function CalendarPanel({
         Select a date to add or update a delivery. Unmarked dates are not
         counted as absent.
       </p>
-    </section>
+    </Card>
   );
 }

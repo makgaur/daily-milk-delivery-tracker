@@ -1,10 +1,12 @@
 import { supabase } from "../lib/supabase";
 import {
+  DEFAULT_SETTINGS,
   type DeliveryEntry,
   type Entries,
   type Household,
   type Settings,
 } from "../types";
+import { calculateEntryAmount } from "../features/milk-log/utils/pricing";
 
 const householdRequests = new Map<string, Promise<Household[]>>();
 
@@ -78,11 +80,12 @@ export async function createHousehold(
 
 export async function fetchHouseholdSnapshot(
   householdId: string,
+  fallbackRate = DEFAULT_SETTINGS.rate,
 ): Promise<HouseholdSnapshot> {
   const [entriesResponse, settingsResponse] = await Promise.all([
     supabase
       .from("milk_entries")
-      .select("delivery_date,status,quantity,note")
+      .select("delivery_date,status,quantity,note,rate_per_litre,amount")
       .eq("household_id", householdId),
     supabase
       .from("milk_settings")
@@ -93,21 +96,47 @@ export async function fetchHouseholdSnapshot(
   if (entriesResponse.error) throw entriesResponse.error;
   if (settingsResponse.error) throw settingsResponse.error;
 
+  const row = settingsResponse.data;
+  const configuredRate =
+    row?.rate != null &&
+    Number.isFinite(Number(row.rate)) &&
+    Number(row.rate) >= 0
+      ? Number(row.rate)
+      : fallbackRate;
   const entries: Entries = {};
   for (const row of entriesResponse.data ?? []) {
+    const qty = Number(row.quantity) || 0;
+    const storedRate = Number(row.rate_per_litre);
+    const ratePerLitre =
+      row.rate_per_litre !== null &&
+      Number.isFinite(storedRate) &&
+      storedRate >= 0
+        ? storedRate
+        : configuredRate;
+    const storedAmount = Number(row.amount);
+    const amount =
+      row.status !== "delivered"
+        ? 0
+        : row.amount !== null &&
+            Number.isFinite(storedAmount) &&
+            storedAmount >= 0
+          ? storedAmount
+          : calculateEntryAmount(qty, ratePerLitre);
+
     entries[row.delivery_date] = {
       status: row.status,
-      qty: Number(row.quantity) || 0,
+      qty,
+      ratePerLitre,
+      amount,
       note: row.note || "",
     };
   }
 
-  const row = settingsResponse.data;
   return {
     entries,
     settings: row
       ? {
-          rate: Number(row.rate),
+          rate: configuredRate,
           defaultQty: Number(row.default_quantity),
           billingStartDay: Number(row.billing_start_day) || 1,
         }
@@ -147,6 +176,8 @@ export async function saveEntry(
       delivery_date: date,
       status: entry.status,
       quantity: entry.status === "delivered" ? entry.qty : 0,
+      rate_per_litre: entry.ratePerLitre,
+      amount: entry.amount,
       note: entry.note,
       updated_at: new Date().toISOString(),
     },

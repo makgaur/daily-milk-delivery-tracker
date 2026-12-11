@@ -1,14 +1,26 @@
+import type { ReactNode } from "react";
+import { Card } from "@/components/motion/card";
+
 type StatCardProps = {
   label: string;
   value: string;
   accent?: "green" | "red";
+  icon?: ReactNode;
 };
 
-export function StatCard({ label, value, accent }: StatCardProps) {
+export function StatCard({ label, value, accent, icon }: StatCardProps) {
   return (
-    <article className={`stat-card${accent ? ` ${accent}` : ""}`}>
-      <span className="stat-label">{label}</span>
+    <Card
+      className={`stat-card${accent ? ` ${accent}` : ""}`}
+      size="compact"
+      role="group"
+      aria-label={label}
+    >
+      <div className="stat-topline">
+        <span className="stat-label">{label}</span>
+        {icon && <span className="stat-icon">{icon}</span>}
+      </div>
       <strong className="stat-value">{value}</strong>
-    </article>
+    </Card>
   );
 }

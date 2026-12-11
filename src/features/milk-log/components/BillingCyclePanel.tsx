@@ -1,5 +1,6 @@
 import { formatDay, money, litresLabel } from "../../../lib/formatters";
 import type { BillingCycleStats } from "../../../types";
+import { Card } from "@/components/motion/card";
 
 type BillingCyclePanelProps = {
   startDay: number;
@@ -11,16 +12,16 @@ export function BillingCyclePanel({
   stats,
 }: BillingCyclePanelProps) {
   return (
-    <section className="panel cycle-panel">
+    <Card className="panel cycle-panel" role="region" aria-labelledby="cycle-title">
       <div className="panel-heading">
         <div>
           <span className="eyebrow">CURRENT BILLING PERIOD</span>
-          <h2>Billing cycle</h2>
+          <h2 id="cycle-title">Billing cycle</h2>
         </div>
         <span className="cycle-badge">Starts on {startDay}</span>
       </div>
       <div className="cycle-total">
-        <span>Estimated cycle total</span>
+        <span>Recorded cycle total</span>
         <strong>{money(stats.bill)}</strong>
       </div>
       <div className="cycle-details">
@@ -44,6 +45,6 @@ export function BillingCyclePanel({
           <strong>{stats.days}</strong>
         </div>
       </div>
-    </section>
+    </Card>
   );
 }

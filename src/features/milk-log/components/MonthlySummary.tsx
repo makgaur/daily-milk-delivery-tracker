@@ -1,24 +1,25 @@
 import { money, litresLabel } from "../../../lib/formatters";
+import { Card } from "@/components/motion/card";
 
 type MonthlySummaryProps = {
   litres: number;
-  rate: number;
   bill: number;
   pendingDays: number;
 };
 
 export function MonthlySummary({
   litres,
-  rate,
   bill,
   pendingDays,
 }: MonthlySummaryProps) {
+  const averageRate = litres > 0 ? bill / litres : 0;
+
   return (
-    <section className="panel monthly-panel">
+    <Card className="panel monthly-panel" role="region" aria-labelledby="monthly-title">
       <div className="panel-heading">
         <div>
           <span className="eyebrow">MONTHLY OVERVIEW</span>
-          <h2>Billing summary</h2>
+          <h2 id="monthly-title">Billing summary</h2>
         </div>
       </div>
       <div className="summary-list">
@@ -27,11 +28,11 @@ export function MonthlySummary({
           <strong>{litresLabel(litres)}</strong>
         </div>
         <div>
-          <span>Rate per litre</span>
-          <strong>{money(rate)}</strong>
+          <span>Average recorded rate</span>
+          <strong>{money(averageRate)} / L</strong>
         </div>
         <div className="summary-total">
-          <span>Estimated amount</span>
+          <span>Total recorded amount</span>
           <strong>{money(bill)}</strong>
         </div>
         <div>
@@ -42,6 +43,6 @@ export function MonthlySummary({
       <p className="summary-caption">
         Only days with a saved entry are included in your total.
       </p>
-    </section>
+    </Card>
   );
 }

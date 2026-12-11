@@ -1,8 +1,15 @@
-import type { Entries, LocalDatabase, Settings } from "../../../types";
+import type { Entries, LocalDatabase } from "../../../types";
 
-export function createCsv(entries: Entries, settings: Settings): string {
+export function createCsv(entries: Entries): string {
   const rows = [
-    ["Date", "Status", "Quantity (L)", "Note", "Amount (INR)"],
+    [
+      "Date",
+      "Status",
+      "Quantity (L)",
+      "Rate per litre (INR)",
+      "Amount (INR)",
+      "Note",
+    ],
     ...Object.keys(entries)
       .sort()
       .map((date) => {
@@ -11,8 +18,9 @@ export function createCsv(entries: Entries, settings: Settings): string {
           date,
           entry.status,
           entry.qty,
+          entry.ratePerLitre,
+          entry.amount,
           entry.note,
-          entry.status === "delivered" ? entry.qty * settings.rate : 0,
         ];
       }),
   ];
