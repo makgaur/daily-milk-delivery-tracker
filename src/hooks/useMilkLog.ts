@@ -10,7 +10,7 @@ import {
   deleteEntry,
   fetchHouseholdSnapshot,
   fetchHouseholds,
-  saveEntry as saveCloudEntry,
+  saveEntries as saveCloudEntries,
   saveSettings as saveCloudSettings,
   subscribeToHousehold,
 } from "../services/milkLogService";
@@ -111,7 +111,7 @@ export function useMilkLog(
       setCloudStatus("Syncing household records…");
       const snapshot = await fetchHouseholdSnapshot(
         householdId,
-        databaseRef.current.settings.rate,
+        databaseRef.current.settings.buffaloRate,
       );
       if (!current) return;
 
@@ -189,17 +189,17 @@ export function useMilkLog(
     }
   }
 
-  async function saveEntry(date: string, entry: DeliveryEntry) {
+  async function saveEntry(date: string, entries: DeliveryEntry[]) {
     if (!user || !activeHouseholdId) {
       throw new Error("Select a household before saving.");
     }
     setDatabase((current) => ({
       ...current,
-      entries: { ...current.entries, [date]: entry },
+      entries: { ...current.entries, [date]: entries },
     }));
     setCloudStatus("Saving…");
     try {
-      await saveCloudEntry(date, entry, user.id, activeHouseholdId);
+      await saveCloudEntries(date, entries, user.id, activeHouseholdId);
       setCloudStatus(`☁ Synced · ${user.email ?? ""}`);
     } catch (error) {
       setCloudStatus("Sync failed · save again to retry");
@@ -235,8 +235,8 @@ export function useMilkLog(
       throw new Error("Sign in and select a household before restoring.");
     }
 
-    for (const [date, entry] of Object.entries(nextDatabase.entries)) {
-      await saveCloudEntry(date, entry, user.id, activeHouseholdId);
+    for (const [date, entries] of Object.entries(nextDatabase.entries)) {
+      await saveCloudEntries(date, entries, user.id, activeHouseholdId);
     }
     await saveCloudSettings(
       nextDatabase.settings,

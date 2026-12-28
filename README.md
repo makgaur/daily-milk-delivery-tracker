@@ -2,7 +2,13 @@
 
 MilkLog tracks daily milk deliveries, household billing, and shared household records. The frontend uses React, TypeScript, Vite, Tailwind CSS v4, and selected BeUI components; Supabase provides authentication, storage, and realtime updates.
 
-Choose a light or dark appearance that is saved in this browser. Each delivery keeps its own litre rate and amount, defaulting to the household rate unless you override it. Billing summaries, analytics, backups, and CSV exports use those saved entry amounts. The Analytics section also includes a 12-calendar-month trend independent of billing cycles.
+Choose a light or dark appearance that is saved in this browser. Each delivery keeps its own litre rate and amount. Cow, Buffalo, and Goat milk can be logged separately on the same date, each with its own configurable default rate; historical entries retain their saved rate and amount. Billing summaries, analytics, backups, and CSV exports use those saved entry amounts. The Analytics section also includes a 12-calendar-month trend independent of billing cycles.
+
+## Multiple milk types database migration
+
+Before deploying this version, run `supabase/migrations/202612280001_multiple_milk_types.sql` in the Supabase SQL Editor (or apply it with the Supabase CLI). It adds `milk_type` and the three per-type settings rates, migrates all existing delivery rows to **Buffalo**, and changes the unique key to household + date + milk type. Existing saved quantities, rates, and amounts are preserved. The initial Cow and Goat default rates are set to ₹85/L and can be changed in Settings; Buffalo inherits each household's previous rate.
+
+Older local-storage data and JSON backups are also migrated on read: single-entry dates are interpreted as Buffalo. CSV exports now include a Milk Type column.
 
 ## Run locally
 

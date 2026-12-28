@@ -20,27 +20,36 @@ export function SettingsPanel({
   onBackup,
   onRestore,
 }: SettingsPanelProps) {
-  const [rate, setRate] = useState(String(settings.rate));
+  const [cowRate, setCowRate] = useState(String(settings.cowRate));
+  const [buffaloRate, setBuffaloRate] = useState(String(settings.buffaloRate));
+  const [goatRate, setGoatRate] = useState(String(settings.goatRate));
   const [defaultQty, setDefaultQty] = useState(String(settings.defaultQty));
   const [billingStartDay, setBillingStartDay] = useState(
     String(settings.billingStartDay),
   );
 
   useEffect(() => {
-    setRate(String(settings.rate));
+    setCowRate(String(settings.cowRate));
+    setBuffaloRate(String(settings.buffaloRate));
+    setGoatRate(String(settings.goatRate));
     setDefaultQty(String(settings.defaultQty));
     setBillingStartDay(String(settings.billingStartDay));
   }, [settings]);
 
   function commitSettings() {
-    const nextRate = Number(rate);
+    const nextCowRate = Number(cowRate);
+    const nextBuffaloRate = Number(buffaloRate);
+    const nextGoatRate = Number(goatRate);
     const nextDefaultQty = Number(defaultQty);
     const nextStartDay = Math.min(
       28,
       Math.max(1, Math.round(Number(billingStartDay) || 1)),
     );
     const nextSettings = {
-      rate: Number.isFinite(nextRate) ? Math.max(0, nextRate) : settings.rate,
+      rate: Number.isFinite(nextBuffaloRate) ? Math.max(0, nextBuffaloRate) : settings.buffaloRate,
+      cowRate: Number.isFinite(nextCowRate) ? Math.max(0, nextCowRate) : settings.cowRate,
+      buffaloRate: Number.isFinite(nextBuffaloRate) ? Math.max(0, nextBuffaloRate) : settings.buffaloRate,
+      goatRate: Number.isFinite(nextGoatRate) ? Math.max(0, nextGoatRate) : settings.goatRate,
       defaultQty:
         Number.isFinite(nextDefaultQty) && nextDefaultQty > 0
           ? nextDefaultQty
@@ -48,11 +57,15 @@ export function SettingsPanel({
       billingStartDay: nextStartDay,
     };
 
-    setRate(String(nextSettings.rate));
+    setCowRate(String(nextSettings.cowRate));
+    setBuffaloRate(String(nextSettings.buffaloRate));
+    setGoatRate(String(nextSettings.goatRate));
     setDefaultQty(String(nextSettings.defaultQty));
     setBillingStartDay(String(nextSettings.billingStartDay));
     if (
-      nextSettings.rate !== settings.rate ||
+      nextSettings.cowRate !== settings.cowRate ||
+      nextSettings.buffaloRate !== settings.buffaloRate ||
+      nextSettings.goatRate !== settings.goatRate ||
       nextSettings.defaultQty !== settings.defaultQty ||
       nextSettings.billingStartDay !== settings.billingStartDay
     ) {
@@ -76,16 +89,9 @@ export function SettingsPanel({
         </span>
       </div>
       <div className="settings-grid">
-        <Input
-          label="Default milk price (₹ / litre)"
-          type="number"
-          min="0"
-          step="0.01"
-          value={rate}
-          classNames={settingInputClasses}
-          onChange={setRate}
-          onBlur={commitSettings}
-        />
+        <Input label="🐄 Cow milk price (₹ / litre)" type="number" min="0" step="0.01" value={cowRate} classNames={settingInputClasses} onChange={setCowRate} onBlur={commitSettings} />
+        <Input label="🐃 Buffalo milk price (₹ / litre)" type="number" min="0" step="0.01" value={buffaloRate} classNames={settingInputClasses} onChange={setBuffaloRate} onBlur={commitSettings} />
+        <Input label="🐐 Goat milk price (₹ / litre)" type="number" min="0" step="0.01" value={goatRate} classNames={settingInputClasses} onChange={setGoatRate} onBlur={commitSettings} />
         <Input
           label="Usual daily quantity (L)"
           type="number"
@@ -140,8 +146,8 @@ export function SettingsPanel({
         </label>
       </div>
       <p className="helper-text">
-        The default milk price applies to new entries; saved entries keep their
-        own rates and amounts. Download a backup periodically; household
+        Each milk type has its own default rate. Saved deliveries keep their
+        original rates and amounts. Download a backup periodically; household
         records sync through Supabase.
       </p>
     </Card>
